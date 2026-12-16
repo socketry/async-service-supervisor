@@ -137,6 +137,31 @@ module Async
 					GC::Profiler.disable
 				end
 				
+				# Run garbage collection.
+				#
+				# This blocks the worker until garbage collection is complete.
+				#
+				# @parameter full_mark [Boolean] Whether to perform a major (full) collection.
+				# @parameter immediate_sweep [Boolean] Whether to sweep immediately rather than lazily.
+				# @parameter compact [Boolean] Whether to compact the heap after a full collection, if supported.
+				# @returns [Hash] The duration of the collection, the number of objects freed and the number of live slots remaining.
+				def garbage_collect(full_mark: true, immediate_sweep: true, compact: false)
+					freed_objects = GC.stat(:total_freed_objects)
+					start_time = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+					
+					if compact
+						GC.compact
+					else
+						GC.start(full_mark: full_mark, immediate_sweep: immediate_sweep)
+					end
+					
+					return {
+						duration: Process.clock_gettime(Process::CLOCK_MONOTONIC) - start_time,
+						freed_objects: GC.stat(:total_freed_objects) - freed_objects,
+						heap_live_slots: GC.stat(:heap_live_slots),
+					}
+				end
+				
 				# Setup utilization observer for this worker.
 				#
 				# Delegates to the worker to map the shared memory file and configure its

@@ -111,6 +111,18 @@ def garbage_profile_stop(connection_id:, path: nil)
 	end
 end
 
+# Run garbage collection in a worker.
+#
+# @parameter connection_id [Integer] The connection ID of the worker to target.
+# @parameter full_mark [Boolean] Whether to perform a major (full) collection.
+# @parameter immediate_sweep [Boolean] Whether to sweep immediately rather than lazily.
+# @parameter compact [Boolean] Whether to compact the heap after a full collection, if supported.
+def garbage_collect(connection_id:, full_mark: true, immediate_sweep: true, compact: false)
+	with_worker(connection_id) do |worker|
+		worker.garbage_collect(full_mark: full_mark, immediate_sweep: immediate_sweep, compact: compact)
+	end
+end
+
 private
 
 def endpoint

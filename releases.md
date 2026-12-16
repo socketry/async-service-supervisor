@@ -1,5 +1,9 @@
 # Releases
 
+## Unreleased
+
+  - Add `WorkerController#garbage_collect` and the `async:service:supervisor:garbage_collect` Bake task to run garbage collection in a worker.
+
 ## v0.21.0
 
   - Use `Async::Utilization::SegmentStore` to manage utilization shared memory.
