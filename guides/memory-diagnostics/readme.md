@@ -215,6 +215,24 @@ GC profiling helps distinguish several patterns:
 
 GC profiling records collection timing and heap statistics. It does not identify which objects retain memory, so use it alongside heap dumps.
 
+## Running Garbage Collection
+
+Heap dumps include garbage that Ruby has not collected yet. To make snapshots more comparable, run a full garbage collection on the worker immediately before capturing each dump:
+
+```bash
+$ bake async:service:supervisor:garbage_collect connection_id=1
+```
+
+The result reports how long the collection took, how many objects were freed, and how many heap slots remain live:
+
+```text
+{:duration=>0.0123, :freed_objects=>48213, :heap_live_slots=>215034}
+```
+
+By default this performs a full mark with an immediate sweep. Use `full_mark=false` to run a minor collection instead, or `compact=true` to compact the heap after a full collection on platforms that support it. Avoid compacting between snapshots you intend to diff with `sheap`, since compaction moves objects to new addresses.
+
+Garbage collection blocks the worker while it runs, so a full collection on a large heap can briefly delay requests.
+
 ## Capturing Scheduler and Thread State
 
 Memory growth can be caused by queued work, blocked requests, or fibers retaining large request graphs. Capture scheduler and thread state from the same worker:

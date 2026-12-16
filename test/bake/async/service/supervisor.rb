@@ -87,4 +87,37 @@ describe "async:service:supervisor" do
 		expect(File).to be(:exist?, path)
 		expect(GC::Profiler.enabled?).to be == false
 	end
+	
+	it "runs garbage collection" do
+		count = GC.count
+		result = invoke("garbage_collect", connection_id: connection_id)
+		
+		expect(result).to have_keys(
+			duration: be_a(Float),
+			freed_objects: be_a(Integer),
+			heap_live_slots: be_a(Integer),
+		)
+		expect(GC.count).to be > count
+	end
+	
+	it "runs a minor garbage collection" do
+		minor_count = GC.stat(:minor_gc_count)
+		result = invoke("garbage_collect", connection_id: connection_id, full_mark: false)
+		
+		expect(result).to have_keys(:duration, :freed_objects, :heap_live_slots)
+		expect(GC.stat(:minor_gc_count)).to be > minor_count
+	end
+	
+	with "compact: true" do
+		def before
+			skip "GC compaction is not supported!" unless GC.respond_to?(:compact)
+			super
+		end
+		
+		it "compacts the heap" do
+			result = invoke("garbage_collect", connection_id: connection_id, compact: true)
+			
+			expect(result).to have_keys(:duration, :freed_objects, :heap_live_slots)
+		end
+	end
 end
